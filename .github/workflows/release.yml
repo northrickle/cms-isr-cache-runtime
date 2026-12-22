@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.repository == 'northrickle/cms-isr-cache-runtime' && !github.event.deleted
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check release tag
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "Expected tag v$version, got $GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+          echo "ARCHIVE=cms-isr-cache-runtime-$version.tgz" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm pack
+      - name: Check release archive
+        run: |
+          files="$RUNNER_TEMP/package-files.txt"
+          tar -tzf "$ARCHIVE" > "$files"
+          for file in LICENSE README.md package.json dist/{index,edge/index}.{js,d.ts}; do
+            grep -Fxq "package/$file" "$files" || { echo "Missing $file" >&2; exit 1; }
+          done
+          if grep -E '\.(test|spec)\.|/(__tests__|tests?|node_modules)/' "$files"; then
+            echo "Unexpected files in release archive" >&2
+            exit 1
+          fi
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$ARCHIVE" --verify-tag --generate-notes \
+            --notes "Install with \`npm install $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$ARCHIVE\`"

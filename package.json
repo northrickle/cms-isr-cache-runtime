@@ -1,0 +1,44 @@
+{
+  "name": "cms-isr-cache-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./edge": "./dist/edge/index.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepack": "npm run build",
+    "prebuild": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\""
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "@storyblok/api-client": "~0.14.0",
+    "server-only": "^0.0.1"
+  },
+  "peerDependencies": {
+    "next": "^16.4.6"
+  },
+  "description": "Dependency-aware ISR caching and webhook-driven revalidation for Storyblok and Next.js App Router.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/northrickle/cms-isr-cache-runtime.git"
+  },
+  "homepage": "https://github.com/northrickle/cms-isr-cache-runtime#readme"
+}
